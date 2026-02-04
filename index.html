@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arabul Admin Panel</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --p: #00d2ff; --bg: #0f172a; --card: #1e293b; --text: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; overflow: hidden; height: 100vh; }
+        
+        #login-gate { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 10000; }
+        .gate-box { background: var(--card); padding: 40px; border-radius: 20px; text-align: center; border: 2px solid var(--p); width: 300px; }
+        
+        .sidebar { width: 260px; background: var(--card); height: 100vh; position: fixed; padding: 25px; border-right: 1px solid #334155; }
+        
+        /* Arabul Name Design */
+        .admin-name { font-size: 28px; font-weight: bold; color: var(--p); text-align: center; margin-bottom: 5px; text-shadow: 0 0 10px rgba(0,210,255,0.5); letter-spacing: 2px; }
+        
+        .main-content { margin-left: 290px; padding: 40px; width: 100%; overflow-y: auto; height: 100vh; box-sizing: border-box; }
+        
+        .section { display: none; background: var(--card); padding: 30px; border-radius: 15px; border: 1px solid #334155; position: relative; }
+        .active-section { display: block; animation: fadeIn 0.3s; }
+        
+        /* X (Close) Button Style */
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 25px; color: #ff4757; cursor: pointer; transition: 0.3s; }
+        .close-btn:hover { transform: scale(1.2); color: #ff6b81; }
+
+        .menu-btn { display: block; width: 100%; padding: 15px; margin: 12px 0; background: #2d3a4f; color: white; border: 1px solid #38bdf8; border-radius: 10px; cursor: pointer; text-align: left; transition: 0.3s; }
+        .menu-btn:hover, .active-btn { background: var(--p); color: #000; font-weight: bold; }
+        
+        input, select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; box-sizing: border-box; }
+        .btn-main { background: var(--p); color: #000; border: none; padding: 15px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; border: 1px solid #334155; text-align: center; font-size: 14px; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div id="login-gate">
+    <div class="gate-box">
+        <i class="fas fa-lock" style="font-size: 40px; color: var(--p);"></i>
+        <h2>AUTHENTICATION</h2>
+        <input type="password" id="passCode" placeholder="Enter Password">
+        <button class="btn-main" onclick="doLogin()">LOGIN</button>
+    </div>
+</div>
+
+<div class="sidebar">
+    <div class="admin-name">ARABUL</div>
+    <p style="text-align:center; font-size:12px; color:#94a3b8; margin-top:0;">MASTER PANEL</p>
+    <hr style="border: 0.1px solid #334155; margin-bottom: 20px;">
+    
+    <button class="menu-btn active-btn" onclick="openSec(event, 'genSec')">1. Generate Key</button>
+    <button class="menu-btn" onclick="openSec(event, 'activateSec')">2. Enter & Activate</button>
+    <button class="menu-btn" onclick="openSec(event, 'statusSec')">3. Key Status</button>
+    <button class="menu-btn" onclick="openSec(event, 'dbSec')">4. Database</button>
+    
+    <button class="menu-btn" style="border-color: #ff4757; color: #ff4757; margin-top: 50px;" onclick="location.reload()">Logout</button>
+</div>
+
+<div class="main-content">
+    <div id="genSec" class="section active-section">
+        <i class="fas fa-times close-btn" onclick="closeAll()"></i>
+        <h2>CREATE NEW RAW KEY</h2>
+        <button class="btn-main" onclick="genRaw()">GENERATE</button>
+        <div id="keyOut" style="margin-top:30px; font-size:30px; color:var(--p); text-align:center; border:2px dashed #38bdf8; padding:20px;">---- ---- ----</div>
+    </div>
+
+    <div id="activateSec" class="section">
+        <i class="fas fa-times close-btn" onclick="closeAll()"></i>
+        <h2>ACTIVATE KEY</h2>
+        <input type="text" id="actK" placeholder="Paste Key Here">
+        <select id="devLim">
+            <option value="1 Device">1 Device</option>
+            <option value="2 Devices">2 Devices</option>
+            <option value="Unlimited">Unlimited</option>
+        </select>
+        <input type="date" id="dateP">
+        <button class="btn-main" style="background:#4ade80;" onclick="activateK()">ACTIVATE NOW</button>
+    </div>
+
+    <div id="statusSec" class="section">
+        <i class="fas fa-times close-btn" onclick="closeAll()"></i>
+        <h2>LIVE MONITOR</h2>
+        <table>
+            <thead><tr><th>Key</th><th>Device</th><th>Expiry</th><th>Status</th></tr></thead>
+            <tbody id="statBody"></tbody>
+        </table>
+    </div>
+
+    <div id="dbSec" class="section">
+        <i class="fas fa-times close-btn" onclick="closeAll()"></i>
+        <h2>DATA CONTROL</h2>
+        <table>
+            <thead><tr><th>Identifier</th><th>Created</th><th>Action</th></tr></thead>
+            <tbody id="dbBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDeMilhAFzps2obP9bSfV05ONP3tjNzNqU",
+        authDomain: "arabul-7dd3a.firebaseapp.com",
+        databaseURL: "https://arabul-7dd3a-default-rtdb.firebaseio.com",
+        projectId: "arabul-7dd3a",
+        storageBucket: "arabul-7dd3a.firebasestorage.app",
+        messagingSenderId: "989816781920",
+        appId: "1:989816781920:web:48bc906e1d7c3f6e121705",
+        measurementId: "G-DYQ8NMDDSK"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    function doLogin() {
+        if(document.getElementById('passCode').value === "23") {
+            document.getElementById('login-gate').style.display = 'none';
+            loadData();
+        } else { alert("Wrong Password"); }
+    }
+
+    function openSec(e, id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active-section'));
+        document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active-btn'));
+        document.getElementById(id).classList.add('active-section');
+        if(e) e.currentTarget.classList.add('active-btn');
+    }
+
+    function closeAll() {
+        // সব সেকশন হাইড করে দেবে
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active-section'));
+        document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active-btn'));
+    }
+
+    function genRaw() {
+        const k = "KEY-" + Math.random().toString(36).substring(2, 10).toUpperCase();
+        database.ref('PendingKeys/' + k).set({ key: k });
+        document.getElementById('keyOut').innerText = k;
+    }
+
+    function activateK() {
+        const k = document.getElementById('actK').value;
+        const d = document.getElementById('devLim').value;
+        const e = document.getElementById('dateP').value;
+        if(!k || !e) return alert("Empty fields!");
+
+        database.ref('PendingKeys/' + k).once('value', snap => {
+            if(snap.exists()) {
+                database.ref('LiveKeys/' + k).set({
+                    key: k, device: d, expiry: e, 
+                    time: new Date().toLocaleString()
+                });
+                database.ref('PendingKeys/' + k).remove();
+                alert("Activated!");
+                document.getElementById('actK').value = '';
+            } else { alert("Invalid Key"); }
+        });
+    }
+
+    function loadData() {
+        database.ref('LiveKeys').on('value', snap => {
+            const sB = document.getElementById('statBody');
+            const dB = document.getElementById('dbBody');
+            sB.innerHTML = ''; dB.innerHTML = '';
+            snap.forEach(c => {
+                const v = c.val();
+                sB.innerHTML += `<tr><td>${v.key}</td><td>${v.device}</td><td>${v.expiry}</td><td style="color:#4ade80">ACTIVE</td></tr>`;
+                dB.innerHTML += `<tr><td>${v.key}</td><td>${v.time}</td><td><button onclick="delK('${v.key}')" style="background:#ef4444;color:white;border:none;padding:5px 10px;border-radius:4px;cursor:pointer;">Delete</button></td></tr>`;
+            });
+        });
+    }
+
+    function delK(k) { if(confirm("Delete " + k + "?")) database.ref('LiveKeys/' + k).remove(); }
+</script>
+</body>
+</html>
